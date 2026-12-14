@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pipkin · Sign in</title><link rel="stylesheet" href="/static/app.css"></head>
+<body><div class="sky"></div><main class="center"><section class="paper welcome">
+<img class="loading" src="/static/pip.webp" alt="Pip">
+<h1>{{ 'This is a private nest' if denied else 'Let’s try again' }}</h1>
+<p>{{ 'Only the two configured Pocket ID accounts can sign in here.' if denied else 'We couldn’t finish signing you in. Please start again from this browser.' }}</p>
+<a class="primary" href="/">Back to Pipkin</a>
+</section></main></body></html>

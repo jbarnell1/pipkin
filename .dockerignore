@@ -1,0 +1,8 @@
+*
+!app.py
+!catalog.py
+!requirements.txt
+!static/
+!names.json.gz
+!templates/
+!LICENSE
