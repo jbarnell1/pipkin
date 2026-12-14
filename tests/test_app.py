@@ -1,7 +1,9 @@
 import tempfile
 import unittest
+from itertools import pairwise
 from unittest.mock import patch
 
+import catalog
 from app import create_app
 
 
@@ -23,6 +25,52 @@ class Household(unittest.TestCase):
 
     def vote(self, client, name, vote="love"):
         return self.state(client, action="vote", name=name, vote=vote)
+
+    def test_personal_shuffle_and_repeat_reads(self):
+        with patch("app.secrets.token_hex", return_value="fixed"):
+            first = self.state(self.a)["deck"]
+            self.assertEqual(first, self.state(self.a)["deck"])
+            self.assertNotEqual(first[:8], self.state(self.b)["deck"][:8])
+            self.assertNotEqual(first[:8], self.state(self.a, seed=11)["deck"][:8])
+
+    def test_partner_loves_arrive_between_ordinary_swipes(self):
+        loved = {"Elise", "Jonas", "Célestin"}
+        for name in loved:
+            self.vote(self.a, name)
+        # A new visit after someone else has voted, with history already present.
+        self.vote(self.b, "Jack", "pass")
+        state = self.state(self.b, seed=73)
+        preview = state["deck"]
+        seen = []
+        for index, expected in enumerate(preview[:12]):
+            current = state["deck"][0]
+            name = current["name"]
+            self.assertEqual(current, expected)
+            canonical = self.app.json.dumps(catalog.card(name))
+            self.assertEqual(current, self.app.json.loads(canonical))
+            if name in loved:
+                seen.append(index)
+            state = self.state(self.b, seed=73, action="vote", name=name, vote="pass")
+        self.assertEqual(len(seen), 3)
+        self.assertIn(seen[0], range(1, 4))
+        self.assertTrue(all(2 <= b - a <= 4 for a, b in pairwise(seen)))
+        self.assertFalse(state["rank"] or state["overlap"])
+        self.assertFalse(loved.intersection(c["name"] for c in state["deck"]))
+
+    def test_partner_inserts_respect_filters_and_exclusions(self):
+        profile = {"avoid": "Nina", "honor": "Nora", "family": "Nova"}
+        other = dict.fromkeys(
+            ["Nina", "Nora", "Nova", "Nancy", "Nathan", "Lily", "Nell"], "love"
+        )
+        args = [profile, {}], {"Nancy": "pass"}
+        filters = {"initial": "N", "gender": "Girl"}
+        deck = catalog.recommend(*args, other, filters, seed=21)
+        names = [c["name"] for c in deck]
+        self.assertEqual(set(names) & other.keys(), {"Nell"})
+        self.assertEqual(names.count("Nell"), 1)
+        self.assertIn(names.index("Nell"), range(1, 4))
+        other.update({"Natalie": "maybe", "Neve": "pass"})
+        self.assertEqual(deck, catalog.recommend(*args, other, filters, seed=21))
 
     def test_privacy_matches_and_undo(self):
         self.vote(self.a, "Pearl")

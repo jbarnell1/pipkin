@@ -25,7 +25,7 @@ let s,
   rank = [],
   draft,
   step,
-  seed = 0
+  seed = crypto.getRandomValues(new Uint32Array(1))[0]
 let current,
   focusCard,
   timer,
@@ -366,7 +366,7 @@ async function act(a, v, el) {
       break
     }
     case 'shuffle':
-      seed = Math.floor(Math.random() * 1e8)
+      seed = crypto.getRandomValues(new Uint32Array(1))[0]
       await sync()
       break
     case 'speak':

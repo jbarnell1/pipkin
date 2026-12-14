@@ -45,7 +45,6 @@ WORDS = {
     "Jade": ("Green gemstone", "English", "gem"),
     "Ruby": ("Red gemstone", "English", "gem"),
 }
-START = "Luna Leo Hazel Rowan Felix Ivy Silas Violet Theo Stella River Iris Jasper Nora Willow Hugo Aurora Finn Wren Ezra Olive Milo Clara Jude".split()
 STYLES = {k: set(v) for k, v in STYLES.items()}
 
 
@@ -122,7 +121,26 @@ def matches_filters(name, filters):
     )
 
 
-def recommend(profiles, votes, other, filters, seed):
+def interleave(ordinary, loved, seed, position):
+    """Deal from two streams without restarting the spacing on every vote."""
+    rng = random.Random(f"{seed}:gaps")
+    slot = rng.randint(1, 3)
+    while slot < position:
+        slot += rng.randint(2, 4)
+    deck = []
+    for index in range(position, position + 24):
+        if not (ordinary or loved):
+            break
+        if loved and (index == slot or not ordinary):
+            deck.append(loved.pop())
+        else:
+            deck.append(ordinary.pop())
+        if index == slot:
+            slot += rng.randint(2, 4)
+    return deck
+
+
+def recommend(profiles, votes, other, filters, seed, position=0):
     rng = random.Random(seed)
     excluded = {key(n) for n in votes}
     for p in profiles:
@@ -139,24 +157,22 @@ def recommend(profiles, votes, other, filters, seed):
     for n in samples + favorites + honor:
         initials.add(n[:1].lower())
         endings.add(n[-2:].lower())
-    # Mix the partner's positive votes into a batch of other candidates.
-    pool = set(COMMON) | set(samples) | set(other) | set(rng.sample(ORDER, 900))
-    start = {name: i for i, name in enumerate(START)}
+    # A stable random priority keeps the remaining favorites in order as
+    # each one is consumed. Separate streams keep their timing independent.
+    loved = [
+        n
+        for n, vote in other.items()
+        if vote == "love" and key(n) not in excluded and matches_filters(n, filters)
+    ]
+    loved.sort(key=lambda n: random.Random(f"{seed}:love:{n}").random())
+    excluded.update(key(n) for n in loved)
+    pool = COMMON | set(samples) | set(rng.sample(ORDER, 900))
     choices = []
 
-    def score(name):
+    def score(name, points):
         _, tags = TAGS.get(name, ("Custom", []))
-        points = rng.random() * 9
-        if name in start:
-            points += 5
-            if not samples and not styles and not seed and len(votes) < 8:
-                points += 34 - start[name]
-        if name == "Luna" and not votes and not seed and not any(profiles):
-            points += 50
         if name in samples:
             points += 28
-        if other.get(name) in ("love", "maybe"):
-            points += 13
         points += 4 * sum(tag in tags for tag in styles)
         points += 3 * (name[0].lower() in initials) + 5 * (name[-2:].lower() in endings)
         if echoes and key(name)[:2] in echoes:
@@ -165,15 +181,19 @@ def recommend(profiles, votes, other, filters, seed):
         if rank and rank <= 500:
             points += 3
         if name in WORDS:
-            points += 2
+            points += 1
         return points
 
     def add_candidates(names):
         for name in sorted(names):
+            # Draw once per candidate, including those already reviewed, so
+            # removing the first card doesn't reshuffle the rest of the pool.
+            points = rng.random() * 14
             if key(name) not in excluded and matches_filters(name, filters):
-                choices.append((score(name), name))
+                choices.append((score(name, points), name))
 
     add_candidates(pool)
     if len(choices) < 24:
         add_candidates(NAMES.keys() - pool)
-    return [card(name) for _, name in sorted(choices, reverse=True)[:24]]
+    ordinary = [name for _, name in sorted(choices)[-24:]]
+    return [card(n) for n in interleave(ordinary, loved, seed, position)]

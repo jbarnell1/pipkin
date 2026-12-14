@@ -10,7 +10,9 @@ A small editorial vocabulary supplies word associations for selected names. Name
 
 ## Making a deck
 
-The server samples a broad pool, including a rotating selection of uncommon names and each partner’s suggestions. A score favors shared style tags, initials, endings, echoes of namesakes and positive votes. The opening mix brings familiar names to the front. The shuffle button changes the sample and ordering. The app filters out previous votes and both partners’ exclusions, then applies personal filters. Explicit search can still find an excluded name.
+Each person gets a fresh mix on opening the app or pressing Shuffle. Recommendations draw on shared style tags, initials, endings, namesakes and a rotating sample of uncommon names. Both partners’ exclusions, your previous votes and your current filters apply to the whole deck. Explicit search can still find an excluded name.
+
+Pipkin shuffles eligible names your partner loved into the deck, usually with one to three ordinary suggestions before each one. It deals the remaining cards together if there aren’t enough ordinary suggestions. All cards look the same regardless of how they were chosen. Maybes and passes get no special placement.
 
 For pairwise comparisons, binary insertion builds an ordered list. The result is a draft until you save. If the set of matches changes, both people need a ranking of the new set before the app reveals combined results.
 

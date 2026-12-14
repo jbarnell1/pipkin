@@ -336,7 +336,20 @@ def create_app(config=None):
         mine, theirs = ordered(rank, mutual), ordered(other_rank, mutual)
         ready = bool(mutual) and set(rank) == mutual
         both = ready and set(other_rank) == mutual
-        deck = catalog.recommend([profile, other_profile], votes, other, filters, seed)
+        # Only the random mix and its starting position live in the session.
+        # Never put a partner's votes or the insertion schedule in the cookie.
+        if session.get("mix_id") != seed:
+            session.update(
+                mix_id=seed, mix_salt=secrets.token_hex(16), mix_start=len(votes)
+            )
+        deck = catalog.recommend(
+            [profile, other_profile],
+            votes,
+            other,
+            filters,
+            seed=f"{person}:{session['mix_salt']}:{seed}",
+            position=max(0, len(votes) - session["mix_start"]),
+        )
         records = {n: catalog.card(n) for n in votes}
         return jsonify(
             me=me,
